@@ -26,6 +26,7 @@ public class GetLeaderboardHandler(
             .ThenByDescending(s => s.WinRate)
             .ThenBy(s => s.GamesPlayed)
             .Take(request.TopN)
+            .Select((s, i) => s with { Rank = i + 1 })
             .ToList();
     }
 }

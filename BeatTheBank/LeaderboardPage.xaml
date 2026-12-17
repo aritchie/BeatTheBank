@@ -6,317 +6,238 @@
              x:DataType="beatthebank:LeaderboardViewModel"
              x:Class="BeatTheBank.LeaderboardPage"
              x:Name="leaderboardPage"
+             Background="{StaticResource PageBackground}"
              Title="Leaderboard">
 
     <RefreshView IsRefreshing="{Binding IsRefreshing}"
-                 Command="{Binding RefreshCommand}">
+                 Command="{Binding RefreshCommand}"
+                 RefreshColor="{StaticResource JackpotGlow}">
         <CollectionView ItemsSource="{Binding Players}"
                         SelectionMode="None">
 
             <CollectionView.Header>
-                <VerticalStackLayout Spacing="16" Padding="20,60,20,0">
+                <VerticalStackLayout Spacing="18" Padding="20,72,20,8">
 
-                    <!-- ===== TITLE BANNER ===== -->
-                    <Border BackgroundColor="{AppThemeBinding Light={StaticResource Tertiary}, Dark={StaticResource Gray950}}"
-                            Padding="20,14"
-                            Stroke="Transparent"
-                            StrokeShape="RoundRectangle 16">
-                        <Border.Shadow>
-                            <Shadow Brush="{AppThemeBinding Light={StaticResource Gray600}, Dark={StaticResource Black}}"
-                                    Offset="3,5"
-                                    Radius="12"
-                                    Opacity="0.4" />
-                        </Border.Shadow>
-                        <VerticalStackLayout Spacing="2" HorizontalOptions="Center">
-                            <Label Text="TOP PLAYERS"
-                                   FontSize="28"
-                                   FontAttributes="Bold"
-                                   FontFamily="OpenSansSemibold"
-                                   TextColor="{StaticResource JackpotGlow}"
-                                   HorizontalOptions="Center" />
-                            <Label Text="Pull down to refresh standings"
-                                   FontSize="13"
-                                   TextColor="{StaticResource Gray300}"
-                                   HorizontalOptions="Center" />
-                        </VerticalStackLayout>
-                    </Border>
+                    <!-- ===== EMBLEM ===== -->
+                    <Grid WidthRequest="96" HeightRequest="96" HorizontalOptions="Center">
+                        <Border Background="{StaticResource DialFace}"
+                                Stroke="{StaticResource GoldBrush}"
+                                StrokeThickness="4"
+                                StrokeShape="Ellipse">
+                            <Border.Shadow>
+                                <Shadow Brush="{StaticResource JackpotGlow}" Offset="0,0" Radius="28" Opacity="0.35" />
+                            </Border.Shadow>
+                        </Border>
+                        <Border Margin="10"
+                                Stroke="{StaticResource Secondary}"
+                                StrokeThickness="2"
+                                StrokeDashArray="0.6,3"
+                                StrokeShape="Ellipse"
+                                Opacity="0.6"
+                                Background="Transparent" />
+                        <Label Text="$"
+                               FontSize="40"
+                               FontFamily="OpenSansSemibold"
+                               TextColor="{StaticResource JackpotGlow}"
+                               HorizontalOptions="Center"
+                               VerticalOptions="Center" />
+                    </Grid>
 
-                    <!-- ===== NEW GAME BUTTON ===== -->
-                    <Button Text="New Game"
-                            Command="{Binding NewGameCommand}"
-                            BackgroundColor="{AppThemeBinding Light={StaticResource Primary}, Dark={StaticResource PrimaryDark}}"
-                            TextColor="{StaticResource White}"
-                            FontAttributes="Bold"
-                            FontSize="18"
-                            HeightRequest="50" />
+                    <!-- ===== TITLE ===== -->
+                    <VerticalStackLayout Spacing="4" HorizontalOptions="Center">
+                        <Label Text="BEAT THE BANK"
+                               FontSize="28"
+                               FontFamily="OpenSansSemibold"
+                               CharacterSpacing="5"
+                               TextColor="{StaticResource JackpotGlow}"
+                               HorizontalOptions="Center" />
+                        <Label Text="Open vaults. Bank the cash. Don't trip the alarm."
+                               FontSize="13"
+                               TextColor="{StaticResource TextMuted}"
+                               HorizontalTextAlignment="Center"
+                               HorizontalOptions="Center" />
+                    </VerticalStackLayout>
 
+                    <Button Text="NEW GAME"
+                            Style="{StaticResource GoldButton}"
+                            Command="{Binding NewGameCommand}" />
+
+                    <Grid ColumnDefinitions="*,Auto" Margin="4,10,4,0">
+                        <Label Text="LEADERBOARD"
+                               Style="{StaticResource Caption}"
+                               TextColor="{StaticResource SecondaryLight}"
+                               FontSize="12" />
+                        <Label Grid.Column="1"
+                               Text="Pull to refresh"
+                               FontSize="12"
+                               TextColor="{StaticResource TextMuted}" />
+                    </Grid>
                 </VerticalStackLayout>
             </CollectionView.Header>
 
-            <!-- Empty State -->
+            <!-- ===== EMPTY ===== -->
             <CollectionView.EmptyView>
-                <Border BackgroundColor="{AppThemeBinding Light={StaticResource CardLight}, Dark={StaticResource CardDark}}"
-                        Padding="30,40"
-                        Margin="20,16"
-                        Stroke="{AppThemeBinding Light={StaticResource Secondary}, Dark={StaticResource SecondaryDark}}"
-                        StrokeThickness="2"
-                        StrokeShape="RoundRectangle 16">
-                    <Border.Shadow>
-                        <Shadow Brush="{AppThemeBinding Light={StaticResource Gray600}, Dark={StaticResource Black}}"
-                                Offset="3,6"
-                                Radius="14"
-                                Opacity="0.4" />
-                    </Border.Shadow>
-                    <VerticalStackLayout Spacing="12" HorizontalOptions="Center">
-                        <Label Text="🏦"
-                               FontSize="48"
-                               HorizontalOptions="Center" />
+                <Border Style="{StaticResource Card}"
+                        Margin="20,8"
+                        Padding="28,36">
+                    <VerticalStackLayout Spacing="10" HorizontalOptions="Center">
+                        <Label Text="🏦" FontSize="44" HorizontalOptions="Center" />
                         <Label Text="THE VAULT IS EMPTY"
-                               FontSize="20"
-                               FontAttributes="Bold"
+                               FontSize="18"
                                FontFamily="OpenSansSemibold"
-                               TextColor="{AppThemeBinding Light={StaticResource Primary}, Dark={StaticResource PrimaryLight}}"
+                               CharacterSpacing="2"
+                               TextColor="{StaticResource TextPrimary}"
                                HorizontalOptions="Center" />
-                        <Label Text="No one has cracked the bank yet.&#10;Go play some rounds and claim your spot!"
+                        <Label Text="No one has cracked the bank yet.&#10;Play a round and claim the top spot."
                                FontSize="14"
-                               TextColor="{StaticResource Gray400}"
-                               HorizontalOptions="Center"
+                               TextColor="{StaticResource TextMuted}"
                                HorizontalTextAlignment="Center"
-                               LineHeight="1.4" />
+                               LineHeight="1.3" />
                     </VerticalStackLayout>
                 </Border>
             </CollectionView.EmptyView>
 
+            <!-- ===== PLAYER CARD ===== -->
             <CollectionView.ItemTemplate>
                 <DataTemplate x:DataType="models:PlayerStats">
-                    <Border Margin="20,8"
-                            Padding="0"
-                            Stroke="{AppThemeBinding Light={StaticResource Secondary}, Dark={StaticResource SecondaryDark}}"
-                            StrokeThickness="2"
-                            BackgroundColor="{AppThemeBinding Light={StaticResource CardLight}, Dark={StaticResource CardDark}}"
-                            StrokeShape="RoundRectangle 14">
-                        <Border.Shadow>
-                            <Shadow Brush="{AppThemeBinding Light={StaticResource Gray600}, Dark={StaticResource Black}}"
-                                    Offset="3,5"
-                                    Radius="12"
-                                    Opacity="0.35" />
-                        </Border.Shadow>
-                        <VerticalStackLayout Spacing="0">
+                    <Border Style="{StaticResource Card}" Margin="20,7">
+                        <VerticalStackLayout Spacing="14">
 
-                                    <!-- Player Header: Name + Total Won -->
-                                    <Border BackgroundColor="{AppThemeBinding Light={StaticResource Tertiary}, Dark={StaticResource Gray950}}"
-                                            Padding="16,12"
-                                            Stroke="Transparent"
-                                            StrokeShape="RoundRectangle 14,14,0,0">
-                                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10">
-                                            <Label Grid.Column="0"
-                                                   Text="{Binding PlayerName}"
-                                                   FontSize="20"
-                                                   FontAttributes="Bold"
-                                                   FontFamily="OpenSansSemibold"
-                                                   TextColor="{StaticResource JackpotGlow}"
-                                                   VerticalOptions="Center" />
-                                            <Border Grid.Column="1"
-                                                    BackgroundColor="{AppThemeBinding Light={StaticResource Secondary}, Dark={StaticResource SecondaryDark}}"
-                                                    Padding="12,6"
-                                                    Stroke="Transparent"
-                                                    StrokeShape="RoundRectangle 10">
-                                                <Label Text="{Binding TotalWon, StringFormat='${0:N0}'}"
-                                                       FontSize="18"
-                                                       FontAttributes="Bold"
-                                                       FontFamily="OpenSansSemibold"
-                                                       TextColor="{StaticResource White}" />
-                                            </Border>
-                                        </Grid>
-                                    </Border>
+                            <!-- rank / name / total -->
+                            <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12">
+                                <Border WidthRequest="42" HeightRequest="42"
+                                        StrokeShape="Ellipse"
+                                        StrokeThickness="1"
+                                        Stroke="{StaticResource GoldLine}"
+                                        Background="{StaticResource VaultCardHigh}"
+                                        VerticalOptions="Center">
+                                    <Border.Triggers>
+                                        <DataTrigger TargetType="Border" Binding="{Binding Rank}" Value="1">
+                                            <Setter Property="Background" Value="{StaticResource GoldBrush}" />
+                                            <Setter Property="Stroke" Value="{StaticResource JackpotGlow}" />
+                                        </DataTrigger>
+                                        <DataTrigger TargetType="Border" Binding="{Binding Rank}" Value="2">
+                                            <Setter Property="Background" Value="{StaticResource Silver}" />
+                                            <Setter Property="Stroke" Value="{StaticResource White}" />
+                                        </DataTrigger>
+                                        <DataTrigger TargetType="Border" Binding="{Binding Rank}" Value="3">
+                                            <Setter Property="Background" Value="{StaticResource Bronze}" />
+                                            <Setter Property="Stroke" Value="#F0B07A" />
+                                        </DataTrigger>
+                                    </Border.Triggers>
+                                    <Label Text="{Binding Rank}"
+                                           FontSize="17"
+                                           FontFamily="OpenSansSemibold"
+                                           TextColor="{StaticResource SecondaryLight}"
+                                           HorizontalOptions="Center"
+                                           VerticalOptions="Center">
+                                        <Label.Triggers>
+                                            <DataTrigger TargetType="Label" Binding="{Binding Rank}" Value="1">
+                                                <Setter Property="TextColor" Value="#2A1C00" />
+                                            </DataTrigger>
+                                            <DataTrigger TargetType="Label" Binding="{Binding Rank}" Value="2">
+                                                <Setter Property="TextColor" Value="#1E2628" />
+                                            </DataTrigger>
+                                            <DataTrigger TargetType="Label" Binding="{Binding Rank}" Value="3">
+                                                <Setter Property="TextColor" Value="#2E1606" />
+                                            </DataTrigger>
+                                        </Label.Triggers>
+                                    </Label>
+                                </Border>
 
-                                    <!-- Core Stats -->
-                                    <Grid Padding="16,14"
-                                          ColumnDefinitions="*,*,*"
-                                          RowDefinitions="Auto,Auto"
-                                          ColumnSpacing="8"
-                                          RowSpacing="12">
-
-                                        <!-- Row 1 -->
-                                        <VerticalStackLayout Grid.Column="0" Grid.Row="0" Spacing="2" HorizontalOptions="Center">
-                                            <Label Text="GAMES"
-                                                   FontSize="10"
-                                                   FontAttributes="Bold"
-                                                   TextColor="{StaticResource Gray400}"
-                                                   HorizontalOptions="Center" />
-                                            <Label Text="{Binding GamesPlayed}"
-                                                   FontSize="18"
-                                                   FontAttributes="Bold"
-                                                   HorizontalOptions="Center" />
-                                        </VerticalStackLayout>
-
-                                        <VerticalStackLayout Grid.Column="1" Grid.Row="0" Spacing="2" HorizontalOptions="Center">
-                                            <Label Text="WIN RATE"
-                                                   FontSize="10"
-                                                   FontAttributes="Bold"
-                                                   TextColor="{StaticResource Gray400}"
-                                                   HorizontalOptions="Center" />
-                                            <Label Text="{Binding WinRate, StringFormat='{0:F1}%'}"
-                                                   FontSize="18"
-                                                   FontAttributes="Bold"
-                                                   TextColor="{AppThemeBinding Light={StaticResource Secondary}, Dark={StaticResource SecondaryLight}}"
-                                                   HorizontalOptions="Center" />
-                                        </VerticalStackLayout>
-
-                                        <VerticalStackLayout Grid.Column="2" Grid.Row="0" Spacing="2" HorizontalOptions="Center">
-                                            <Label Text="JACKPOTS"
-                                                   FontSize="10"
-                                                   FontAttributes="Bold"
-                                                   TextColor="{StaticResource Gray400}"
-                                                   HorizontalOptions="Center" />
-                                            <Label Text="{Binding JackpotsHit}"
-                                                   FontSize="18"
-                                                   FontAttributes="Bold"
-                                                   TextColor="{AppThemeBinding Light={StaticResource Primary}, Dark={StaticResource PrimaryLight}}"
-                                                   HorizontalOptions="Center" />
-                                        </VerticalStackLayout>
-
-                                        <!-- Row 2 -->
-                                        <VerticalStackLayout Grid.Column="0" Grid.Row="1" Spacing="2" HorizontalOptions="Center">
-                                            <Label Text="BUSTED"
-                                                   FontSize="10"
-                                                   FontAttributes="Bold"
-                                                   TextColor="{StaticResource Gray400}"
-                                                   HorizontalOptions="Center" />
-                                            <Label Text="{Binding TimesBusted}"
-                                                   FontSize="18"
-                                                   FontAttributes="Bold"
-                                                   TextColor="{StaticResource Danger}"
-                                                   HorizontalOptions="Center" />
-                                        </VerticalStackLayout>
-
-                                        <VerticalStackLayout Grid.Column="1" Grid.Row="1" Spacing="2" HorizontalOptions="Center">
-                                            <Label Text="STOPPED"
-                                                   FontSize="10"
-                                                   FontAttributes="Bold"
-                                                   TextColor="{StaticResource Gray400}"
-                                                   HorizontalOptions="Center" />
-                                            <Label Text="{Binding TimesStopped}"
-                                                   FontSize="18"
-                                                   FontAttributes="Bold"
-                                                   HorizontalOptions="Center" />
-                                        </VerticalStackLayout>
-
-                                        <VerticalStackLayout Grid.Column="2" Grid.Row="1" Spacing="2" HorizontalOptions="Center">
-                                            <Label Text="BEST GAME"
-                                                   FontSize="10"
-                                                   FontAttributes="Bold"
-                                                   TextColor="{StaticResource Gray400}"
-                                                   HorizontalOptions="Center" />
-                                            <Label Text="{Binding BestSingleGame, StringFormat='${0:N0}'}"
-                                                   FontSize="18"
-                                                   FontAttributes="Bold"
-                                                   TextColor="{AppThemeBinding Light={StaticResource Secondary}, Dark={StaticResource SecondaryLight}}"
-                                                   HorizontalOptions="Center" />
-                                        </VerticalStackLayout>
-                                    </Grid>
-
-                                    <!-- Divider -->
-                                    <BoxView HeightRequest="1"
-                                             Color="{AppThemeBinding Light={StaticResource Gray200}, Dark={StaticResource Gray600}}"
-                                             Margin="16,0" />
-
-                                    <!-- Advanced Stats (Always Visible) -->
-                                    <Grid Padding="16,12,16,0"
-                                          ColumnDefinitions="*,*"
-                                          RowDefinitions="Auto,Auto,Auto"
-                                          ColumnSpacing="8"
-                                          RowSpacing="10">
-
-                                        <VerticalStackLayout Grid.Column="0" Grid.Row="0" Spacing="1" HorizontalOptions="Center">
-                                            <Label Text="AVG VAULTS"
-                                                   FontSize="10"
-                                                   FontAttributes="Bold"
-                                                   TextColor="{StaticResource Gray400}"
-                                                   HorizontalOptions="Center" />
-                                            <Label Text="{Binding AvgVaultsPerGame, StringFormat='{0:F1}'}"
-                                                   FontSize="16"
-                                                   FontAttributes="Bold"
-                                                   HorizontalOptions="Center" />
-                                        </VerticalStackLayout>
-
-                                        <VerticalStackLayout Grid.Column="1" Grid.Row="0" Spacing="1" HorizontalOptions="Center">
-                                            <Label Text="STREAK"
-                                                   FontSize="10"
-                                                   FontAttributes="Bold"
-                                                   TextColor="{StaticResource Gray400}"
-                                                   HorizontalOptions="Center" />
-                                            <Label Text="{Binding LongestStreak}"
-                                                   FontSize="16"
-                                                   FontAttributes="Bold"
-                                                   TextColor="{AppThemeBinding Light={StaticResource Primary}, Dark={StaticResource PrimaryLight}}"
-                                                   HorizontalOptions="Center" />
-                                        </VerticalStackLayout>
-
-                                        <VerticalStackLayout Grid.Column="0" Grid.Row="1" Spacing="1" HorizontalOptions="Center">
-                                            <Label Text="LEFT ON TABLE"
-                                                   FontSize="10"
-                                                   FontAttributes="Bold"
-                                                   TextColor="{StaticResource Gray400}"
-                                                   HorizontalOptions="Center" />
-                                            <Label Text="{Binding MoneyLeftOnTable, StringFormat='${0:N0}'}"
-                                                   FontSize="16"
-                                                   FontAttributes="Bold"
-                                                   TextColor="{StaticResource Danger}"
-                                                   HorizontalOptions="Center" />
-                                        </VerticalStackLayout>
-
-                                        <VerticalStackLayout Grid.Column="1" Grid.Row="1" Spacing="1" HorizontalOptions="Center">
-                                            <Label Text="POTENTIAL"
-                                                   FontSize="10"
-                                                   FontAttributes="Bold"
-                                                   TextColor="{StaticResource Gray400}"
-                                                   HorizontalOptions="Center" />
-                                            <Label Text="{Binding PotentialWinnings, StringFormat='${0:N0}'}"
-                                                   FontSize="16"
-                                                   FontAttributes="Bold"
-                                                   HorizontalOptions="Center" />
-                                        </VerticalStackLayout>
-
-                                        <VerticalStackLayout Grid.Column="0" Grid.Row="2" Grid.ColumnSpan="2" Spacing="1" HorizontalOptions="Center">
-                                            <Label Text="RISK SCORE"
-                                                   FontSize="10"
-                                                   FontAttributes="Bold"
-                                                   TextColor="{StaticResource Gray400}"
-                                                   HorizontalOptions="Center" />
-                                            <!-- Risk bar -->
-                                            <Grid WidthRequest="180" HeightRequest="20" HorizontalOptions="Center">
-                                                <Border BackgroundColor="{AppThemeBinding Light={StaticResource SurfaceLight}, Dark={StaticResource SurfaceDark}}"
-                                                        Padding="0"
-                                                            Stroke="Transparent"
-                                                            StrokeShape="RoundRectangle 6"
-                                                            HorizontalOptions="Fill" />
-                                                    <Label Text="{Binding RiskScore, StringFormat='{0:F0}% Risk'}"
-                                                           FontSize="11"
-                                                           FontAttributes="Bold"
-                                                           TextColor="{AppThemeBinding Light={StaticResource Gray600}, Dark={StaticResource Gray300}}"
-                                                           HorizontalOptions="Center"
-                                                           VerticalOptions="Center" />
-                                                </Grid>
-                                        </VerticalStackLayout>
-                                    </Grid>
-
-                                    <!-- Play as Player Button -->
-                                    <Button Margin="16,12,16,16"
-                                            Text="{Binding PlayerName, StringFormat='▶ PLAY AS {0}'}"
-                                            Command="{Binding Source={x:Reference leaderboardPage}, Path=BindingContext.NewGameCommand}"
-                                            CommandParameter="{Binding PlayerName}"
-                                            BackgroundColor="{AppThemeBinding Light={StaticResource Primary}, Dark={StaticResource PrimaryDark}}"
-                                            TextColor="{StaticResource White}"
-                                            FontAttributes="Bold"
-                                            FontSize="14"
-                                            Padding="16,12"
-                                            CornerRadius="8" />
-
+                                <VerticalStackLayout Grid.Column="1" Spacing="0" VerticalOptions="Center">
+                                    <Label Text="{Binding DisplayName}"
+                                           FontSize="19"
+                                           FontFamily="OpenSansSemibold"
+                                           TextColor="{StaticResource TextPrimary}"
+                                           LineBreakMode="TailTruncation" />
+                                    <Label FontSize="12" TextColor="{StaticResource TextMuted}">
+                                        <Label.FormattedText>
+                                            <FormattedString>
+                                                <Span Text="{Binding GamesPlayed}" />
+                                                <Span Text=" games  ·  " />
+                                                <Span Text="{Binding WinRate, StringFormat='{0:F0}% wins'}" />
+                                            </FormattedString>
+                                        </Label.FormattedText>
+                                    </Label>
                                 </VerticalStackLayout>
+
+                                <VerticalStackLayout Grid.Column="2" Spacing="0" VerticalOptions="Center">
+                                    <Label Text="WON"
+                                           Style="{StaticResource Caption}"
+                                           FontSize="10"
+                                           HorizontalOptions="End" />
+                                    <Label Text="{Binding TotalWon, StringFormat='${0:N0}'}"
+                                           FontSize="22"
+                                           FontFamily="OpenSansSemibold"
+                                           TextColor="{StaticResource JackpotGlow}"
+                                           HorizontalOptions="End" />
+                                </VerticalStackLayout>
+                            </Grid>
+
+                            <!-- headline stats -->
+                            <Border Background="#33000000"
+                                    StrokeThickness="0"
+                                    StrokeShape="RoundRectangle 14"
+                                    Padding="6,10">
+                                <Grid ColumnDefinitions="*,*,*,*">
+                                    <VerticalStackLayout Spacing="1">
+                                        <Label Text="{Binding JackpotsHit}" FontSize="17" FontFamily="OpenSansSemibold" TextColor="{StaticResource SecondaryLight}" HorizontalOptions="Center" />
+                                        <Label Text="JACKPOTS" Style="{StaticResource Caption}" FontSize="9" CharacterSpacing="1" HorizontalOptions="Center" />
+                                    </VerticalStackLayout>
+                                    <VerticalStackLayout Grid.Column="1" Spacing="1">
+                                        <Label Text="{Binding BestSingleGame, StringFormat='${0:N0}'}" FontSize="17" FontFamily="OpenSansSemibold" TextColor="{StaticResource Win}" HorizontalOptions="Center" />
+                                        <Label Text="BEST" Style="{StaticResource Caption}" FontSize="9" CharacterSpacing="1" HorizontalOptions="Center" />
+                                    </VerticalStackLayout>
+                                    <VerticalStackLayout Grid.Column="2" Spacing="1">
+                                        <Label Text="{Binding LongestStreak}" FontSize="17" FontFamily="OpenSansSemibold" TextColor="{StaticResource TextPrimary}" HorizontalOptions="Center" />
+                                        <Label Text="STREAK" Style="{StaticResource Caption}" FontSize="9" CharacterSpacing="1" HorizontalOptions="Center" />
+                                    </VerticalStackLayout>
+                                    <VerticalStackLayout Grid.Column="3" Spacing="1">
+                                        <Label Text="{Binding TimesBusted}" FontSize="17" FontFamily="OpenSansSemibold" TextColor="#FF8A7D" HorizontalOptions="Center" />
+                                        <Label Text="BUSTED" Style="{StaticResource Caption}" FontSize="9" CharacterSpacing="1" HorizontalOptions="Center" />
+                                    </VerticalStackLayout>
+                                </Grid>
                             </Border>
-                        </DataTemplate>
-                    </CollectionView.ItemTemplate>
-                </CollectionView>
+
+                            <!-- risk -->
+                            <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="10">
+                                <Label Text="RISK" Style="{StaticResource Caption}" FontSize="10" VerticalOptions="Center" />
+                                <ProgressBar Grid.Column="1"
+                                             Progress="{Binding RiskProgress}"
+                                             ProgressColor="{StaticResource Secondary}"
+                                             BackgroundColor="{StaticResource VaultLine}"
+                                             VerticalOptions="Center" />
+                                <Label Grid.Column="2"
+                                       Text="{Binding RiskScore, StringFormat='{0:F0}%'}"
+                                       FontSize="12"
+                                       FontFamily="OpenSansSemibold"
+                                       TextColor="{StaticResource SecondaryLight}"
+                                       VerticalOptions="Center" />
+                            </Grid>
+
+                            <!-- details -->
+                            <Label FontSize="12" TextColor="{StaticResource TextMuted}" HorizontalTextAlignment="Center">
+                                <Label.FormattedText>
+                                    <FormattedString>
+                                        <Span Text="{Binding AvgVaultsPerGame, StringFormat='{0:F1} vaults/game'}" />
+                                        <Span Text="  ·  " />
+                                        <Span Text="{Binding TimesStopped, StringFormat='{0} stops'}" />
+                                        <Span Text="  ·  " />
+                                        <Span Text="{Binding MoneyLeftOnTable, StringFormat='${0:N0} left on table'}" />
+                                    </FormattedString>
+                                </Label.FormattedText>
+                            </Label>
+
+                            <Button Text="{Binding DisplayName, StringFormat='PLAY AS {0}  ›'}"
+                                    Style="{StaticResource GhostButton}"
+                                    TextTransform="Uppercase"
+                                    Command="{Binding NewGameCommand, Source={RelativeSource AncestorType={x:Type beatthebank:LeaderboardViewModel}}, x:DataType=beatthebank:LeaderboardViewModel}"
+                                    CommandParameter="{Binding DisplayName}" />
+                        </VerticalStackLayout>
+                    </Border>
+                </DataTemplate>
+            </CollectionView.ItemTemplate>
+        </CollectionView>
     </RefreshView>
 </ContentPage>

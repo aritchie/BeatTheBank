@@ -1,3 +1,5 @@
+using System.Globalization;
+
 namespace BeatTheBank.Models;
 
 
@@ -16,4 +18,13 @@ public record PlayerStats
     public int LongestStreak { get; init; }
     public int MoneyLeftOnTable { get; init; }
     public double RiskScore { get; init; }
+
+    // 1-based leaderboard position - set by the leaderboard query
+    public int Rank { get; init; }
+
+    // names are stored lowercased, so present them title cased
+    public string DisplayName => CultureInfo.CurrentCulture.TextInfo.ToTitleCase(this.PlayerName);
+
+    // 0..1 for a ProgressBar
+    public double RiskProgress => Math.Clamp(this.RiskScore / 100d, 0d, 1d);
 }

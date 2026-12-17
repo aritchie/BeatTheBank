@@ -1,7 +1,7 @@
 ﻿<Project Sdk="Microsoft.NET.Sdk">
 
     <PropertyGroup>
-        <BaseTargetFramework>net10.0</BaseTargetFramework>
+        <BaseTargetFramework>net11.0</BaseTargetFramework>
         <TargetFrameworks>$(BaseTargetFramework)-ios;$(BaseTargetFramework)-android</TargetFrameworks>
         <TargetFrameworks>$(TargetFrameworks);$(BaseTargetFramework)</TargetFrameworks>
 
@@ -31,7 +31,6 @@
     <PropertyGroup Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'android'">
         <DefineConstants>$(DefineConstants);PLATFORM;ANDROID</DefineConstants>
         <SupportedOSPlatformVersion>26.0</SupportedOSPlatformVersion>
-        <TargetPlatformVersion>36</TargetPlatformVersion>
         <AndroidEnableMarshalMethods>false</AndroidEnableMarshalMethods>
     </PropertyGroup>
     
@@ -73,16 +72,17 @@
     </ItemGroup>
 
     <ItemGroup>
-        <PackageReference Include="Microsoft.Maui.Controls" Version="10.0.100"/>
-        <PackageReference Include="Microsoft.Extensions.Configuration.Json" Version="10.0.12"/>
+        <PackageReference Include="Microsoft.Maui.Controls" Version="11.0.20"/>
+        <PackageReference Include="Microsoft.Extensions.Configuration.Json" Version="11.0.1"/>
         <PackageReference Include="CommunityToolkit.Mvvm" Version="8.4.2"/>
-        <PackageReference Include="Sentry.Maui" Version="6.11.0"/>
-        <PackageReference Include="Shiny.Speech" Version="3.0.0-beta-0028"/>
-        <PackageReference Include="Shiny.Extensions.MauiHosting" Version="5.2.1"/>
-        <PackageReference Include="Shiny.Maui.Shell" Version="7.0.0"/>
-        <PackageReference Include="Shiny.Maui.Shell.UxDiversDialogs" Version="7.0.0"/>
-        <PackageReference Include="Shiny.Mediator.Maui" Version="6.8.0"/>
-        <PackageReference Include="Shiny.DocumentDb.Sqlite" Version="13.4.0"/>
+        <PackageReference Include="Sentry.Maui" Version="7.1.0"/>
+        <PackageReference Include="Shiny.Speech" Version="4.1.0"/>
+        <PackageReference Include="Shiny.Hosting.Maui" Version="7.3.2"/>
+        <PackageReference Include="Shiny.Extensions.MauiHosting" Version="5.3.1"/>
+        <PackageReference Include="Shiny.Maui.Shell" Version="8.0.1"/>
+        <PackageReference Include="Shiny.Maui.Shell.UxDiversDialogs" Version="8.0.1"/>
+        <PackageReference Include="Shiny.Mediator.Maui" Version="7.0.0"/>
+        <PackageReference Include="Shiny.DocumentDb.Sqlite" Version="15.1.0"/>
     </ItemGroup>
 
     <ItemGroup>

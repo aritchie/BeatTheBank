@@ -1,4 +1,4 @@
-using CommunityToolkit.Mvvm.ComponentModel;
+﻿using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 
 namespace BeatTheBank;
@@ -36,8 +36,19 @@ public partial class LeaderboardViewModel(
     async Task RefreshAsync()
     {
         this.IsRefreshing = true;
-        var results = await mediator.Request(new GetLeaderboardRequest(20));
-        this.Players = results.Result;
-        this.IsRefreshing = false;
+        try
+        {
+            var results = await mediator.Request(new GetLeaderboardRequest(20));
+            this.Players = results.Result;
+        }
+        catch (Exception ex)
+        {
+            logger.LogError(ex, "Failed to load leaderboard");
+        }
+        finally
+        {
+            // otherwise a failed load leaves the pull-to-refresh spinner going forever
+            this.IsRefreshing = false;
+        }
     }
 }

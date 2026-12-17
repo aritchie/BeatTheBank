@@ -7,8 +7,7 @@ namespace BeatTheBank.Services;
 [Singleton]
 public class SoundEffectService(
     ILogger<SoundEffectService> logger,
-    IAudioPlayer musicPlayer,
-    IAudioPlayer effectsPlayer
+    IAudioPlayer player
 )
 {
     const string BackgroundMusicFile = "gamemusic.mp3";
@@ -32,7 +31,8 @@ public class SoundEffectService(
         {
             try
             {
-                // IAudioPlayer has no loop flag - replay until we're told to stop
+                // IAudioPlayer has no loop flag - replay until we're told to stop.  Clips play
+                // concurrently, so effects & narration overlap the music instead of cutting it
                 while (!cancelToken.IsCancellationRequested)
                 {
                     var data = await this.GetBytes(BackgroundMusicFile);
@@ -40,7 +40,7 @@ public class SoundEffectService(
                         return;
 
                     using var stream = new MemoryStream(data, false);
-                    await musicPlayer.PlayAsync(stream, cancelToken);
+                    await player.PlayAsync(stream, cancelToken);
                 }
             }
             catch (OperationCanceledException)
@@ -66,7 +66,7 @@ public class SoundEffectService(
                 return;
 
             using var stream = new MemoryStream(data, false);
-            await effectsPlayer.PlayAsync(stream);
+            await player.PlayAsync(stream);
         }
         catch (Exception ex)
         {

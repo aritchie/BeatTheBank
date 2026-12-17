@@ -1,6 +1,5 @@
 ﻿using System.Text.Json.Serialization;
 using Microsoft.Extensions.Configuration;
-using Shiny.Audio;
 using Shiny.Speech;
 using Shiny.DocumentDb;
 using Shiny.DocumentDb.Sqlite;
@@ -25,6 +24,8 @@ public static class MauiProgram
         
         builder
             .UseMauiApp<App>()
+            // required by Shiny.Speech 4 - Android mic permission requests route through Shiny.Core
+            .UseShiny()
             .AddShinyMediator(x => x
                 .AddMediatorRegistry()
                 .UseMaui()
@@ -42,6 +43,16 @@ public static class MauiProgram
                 fonts.AddFont("OpenSans-Semibold.ttf", "OpenSansSemibold");
             });
 
+        // the name entry sits inside a styled pill - drop the native text box chrome
+        Microsoft.Maui.Handlers.EntryHandler.Mapper.AppendToMapping("Borderless", (handler, _) =>
+        {
+#if IOS || MACCATALYST
+            handler.PlatformView.BorderStyle = UIKit.UITextBorderStyle.None;
+#elif ANDROID
+            handler.PlatformView.BackgroundTintList = Android.Content.Res.ColorStateList.ValueOf(Android.Graphics.Color.Transparent);
+#endif
+        });
+
         builder.Services.AddSingleton(DeviceDisplay.Current);
         builder.Services.AddDocumentStore(opts =>
         {
@@ -50,13 +61,6 @@ public static class MauiProgram
             opts.JsonSerializerOptions = AppJsonContext.Default.Options;
             opts.UseReflectionFallback = false;
         });
-        // Shiny.Audio registers IAudioPlayer as a singleton and a player only holds one
-        // stream at a time - go transient so background music & sound effects can overlap
-#if IOS
-        builder.Services.AddTransient<IAudioPlayer, AppleAudioPlayer>();
-#elif ANDROID
-        builder.Services.AddTransient<IAudioPlayer, AndroidAudioPlayer>();
-#endif
         builder.Services.AddSpeechServices();
         builder.Services.AddGeneratedServices();
 

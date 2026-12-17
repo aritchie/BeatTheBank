@@ -1,5 +1,6 @@
 ﻿using System.ComponentModel;
 using System.Globalization;
+using System.Text.RegularExpressions;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Shiny.Speech;
@@ -45,7 +46,20 @@ public partial class GameViewModel(
     {
         base.OnPropertyChanged(e);
         this.NotifyExecuteChanged();
+
+        if (e.PropertyName is nameof(this.Status) or nameof(this.Vault) or nameof(this.WinAmount) or nameof(this.StopVault))
+            base.OnPropertyChanged(new PropertyChangedEventArgs(nameof(this.StatusMessage)));
     }
+
+
+    public string StatusMessage => this.Status switch
+    {
+        PlayState.Win => "JACKPOT! You cracked the bank",
+        PlayState.Lose => "BUSTED! The alarm tripped",
+        PlayState.WinStop => $"Banked ${this.WinAmount:N0} at vault {this.StopVault}",
+        _ when this.Vault == 0 => "Enter your name and start cracking",
+        _ => "Keep going or stop?"
+    };
 
     public void OnAppearing()
     {
@@ -53,8 +67,9 @@ public partial class GameViewModel(
         this.NotifyExecuteChanged();
     }
     
-    [ObservableProperty] string speechText = "Start Speech Recognizer";
-    [ObservableProperty] string name;
+    [ObservableProperty] string speechText = ENABLE;
+    [ObservableProperty] bool isListening;
+    [ObservableProperty] string name = String.Empty;
     [ObservableProperty] int vault;
     [ObservableProperty] int stopVault;
     [ObservableProperty] int winAmount;
@@ -75,39 +90,52 @@ public partial class GameViewModel(
                 return;
         }
 
+        // a stopped game may still be revealing the remaining vaults - don't let it bleed into this one
+        this.CancelReveal();
+
         this.Status = PlayState.InProgress;
         this.Vault = 0;
         this.Amount = 0;
         this.WinAmount = 0;
         this.StopVault = 0;
         this.Rounds = this.randomizer.Next(4, 15);
-        this.IsJackpot = this.randomizer.Next(1, 40) == 39; // 1 in 40 chance
+        this.IsJackpot = this.randomizer.Next(40) == 0; // 1 in 40 chance
         
         logger.LogDebug($"Rounds: {this.Rounds} - Jackpot: {this.IsJackpot}");
         
         sounds.PlayBackgroundMusic();
-        await this.SpeakIterations(1000, $"Good Luck {this.Name}.  Let's play!");
-        await this.NextRound();
+        await this.NextRound($"Good Luck {this.Name}.  Let's play!");
     }
     bool CanStartOver() => !String.IsNullOrWhiteSpace(this.Name);
 
     [RelayCommand(CanExecute = nameof(CanContinue))]
-    Task Continue() => this.NextRound();
-    bool CanContinue() => this.Vault < this.Rounds && this.Status == PlayState.InProgress;
+    Task Continue() => this.NextRound(null);
+    bool CanContinue() => this.Vault < this.Rounds && this.Status == PlayState.InProgress && !this.stopping;
 
-    const string ENABLE = "Enable Speech Recognizer";
-    const string DISABLE = "Disable Speech Recognizer";
-    
+    const string ENABLE = "Voice commands off";
+    const string DISABLE = "Listening for your call";
+
     static readonly string[] SpeechKeywords = ["yes", "next", "keep going", "continue", "go", "no", "stop", "cancel", "quit", "try again", "start over", "restart"];
-    CancellationTokenSource? listenCts;
+
+    // Longest phrases first so "keep going" wins over "go" and "start over" over "stop" style overlaps
+    static readonly Regex KeywordPattern = new(
+        @"\b(" + String.Join("|", SpeechKeywords.OrderByDescending(x => x.Length).Select(Regex.Escape)) + @")\b",
+        RegexOptions.IgnoreCase | RegexOptions.Compiled
+    );
+
+    bool listening;
+    int segmentKeywordsHandled;
 
     [RelayCommand]
     async Task Speech()
     {
         try
         {
-            if (this.StopListening())
+            if (this.listening)
+            {
+                await this.StopListening();
                 return;
+            }
 
             var access = await stt.RequestAccess();
             if (access != AccessState.Available)
@@ -116,77 +144,111 @@ public partial class GameViewModel(
                 return;
             }
 
-            var cancelSource = new CancellationTokenSource();
-            this.listenCts = cancelSource;
+            this.listening = true;
+            this.segmentKeywordsHandled = 0;
+            stt.ResultReceived += this.OnSpeechResult;
+            stt.Error += this.OnSpeechError;
             this.SpeechText = DISABLE;
+            this.IsListening = true;
 
-            _ = Task.Run(() => this.ListenForCommands(cancelSource.Token));
+            await this.StartRecognizer();
         }
         catch (Exception ex)
         {
             logger.LogError(ex, "There is an issue with speech recognition");
+            await this.StopListening();
             await dialogs.Alert("Error", "Something is wrong with speech recognition");
         }
     }
 
 
-    bool StopListening()
+    // One recognition session is held open for the whole game - the platform recognizers re-arm
+    // themselves internally (and recover from transient errors on their own).  Tearing the session
+    // down on every error and restarting it throws away whatever the player says while the mic is
+    // being rebuilt, which is exactly when they are answering
+    Task StartRecognizer()
     {
-        var cancelSource = Interlocked.Exchange(ref this.listenCts, null);
-        if (cancelSource == null)
-            return false;
+        if (stt.IsListening)
+            return Task.CompletedTask;
 
-        cancelSource.Cancel();
-        this.SpeechText = ENABLE;
-        return true;
+        return stt.Start(new SpeechRecognitionOptions
+        {
+            Culture = CultureInfo.GetCultureInfo("en-US"),
+            PreferOnDevice = true,
+            SilenceTimeout = TimeSpan.FromSeconds(1)
+        });
     }
 
 
-    async Task ListenForCommands(CancellationToken cancelToken)
+    async Task StopListening()
     {
-        // ListenForKeywords holds one recognition session open for the whole game.  The platform
-        // recognizers re-arm themselves internally, so stopping/starting between commands (which
-        // is what WaitListenForKeywords in a loop does) throws away everything said while the
-        // mic is being rebuilt - which is exactly when the player is answering
-        var options = new SpeechRecognitionOptions
-        {
-            Culture = CultureInfo.GetCultureInfo("en-US"),
-            PreferOnDevice = true
-        };
+        if (!this.listening)
+            return;
 
-        while (!cancelToken.IsCancellationRequested)
-        {
-            try
-            {
-                await foreach (var keyword in stt.ListenForKeywords(SpeechKeywords, options, cancelToken))
-                    this.HandleKeyword(keyword);
-            }
-            catch (OperationCanceledException)
-            {
-                break;
-            }
-            catch (Exception ex)
-            {
-                // a recognizer error ends the stream - restart it instead of going deaf for
-                // the rest of the game while the button still says we're listening
-                logger.LogError(ex, "Speech recognition failed - restarting");
-            }
+        this.listening = false;
+        stt.ResultReceived -= this.OnSpeechResult;
+        stt.Error -= this.OnSpeechError;
+        this.SpeechText = ENABLE;
+        this.IsListening = false;
 
-            try
-            {
-                await Task.Delay(TimeSpan.FromSeconds(1), cancelToken);
-            }
-            catch (OperationCanceledException)
-            {
-                break;
-            }
+        try
+        {
+            await stt.Stop();
         }
+        catch (Exception ex)
+        {
+            logger.LogWarning(ex, "Failed to stop speech recognition");
+        }
+    }
+
+
+    // Keywords are matched against partial results too - KeywordHeard only fires on a FINAL
+    // result, and a final result needs a stretch of silence that the game music & narration
+    // rarely leave.  Partial transcripts grow as the segment goes on, so only act on keyword
+    // occurrences beyond the ones already handled in this segment
+    void OnSpeechResult(object? sender, SpeechRecognitionResult result)
+    {
+        var matches = KeywordPattern.Matches(result.Text ?? String.Empty);
+        if (matches.Count > this.segmentKeywordsHandled)
+        {
+            var keyword = matches[^1].Value;
+            this.segmentKeywordsHandled = matches.Count;
+            MainThread.BeginInvokeOnMainThread(() => this.HandleKeyword(keyword));
+        }
+
+        if (result.IsFinal)
+            this.segmentKeywordsHandled = 0;
+    }
+
+
+    void OnSpeechError(object? sender, SpeechRecognitionError error)
+    {
+        logger.LogWarning(error.Exception, "Speech recognition error: {Error}", error.Message);
+
+        // the recognizer retries on its own and only stops itself after repeated failures -
+        // if it has given up, bring it back so we don't go deaf while the button says we're listening
+        _ = Task.Run(async () =>
+        {
+            await Task.Delay(TimeSpan.FromSeconds(2));
+            if (this.listening && !stt.IsListening)
+            {
+                try
+                {
+                    this.segmentKeywordsHandled = 0;
+                    await this.StartRecognizer();
+                }
+                catch (Exception ex)
+                {
+                    logger.LogError(ex, "Failed to restart speech recognition");
+                }
+            }
+        });
     }
 
 
     void HandleKeyword(string keyword)
     {
-        var txt = keyword.ToLower();
+        var txt = keyword.ToLowerInvariant();
         logger.LogInformation("Speech Result: {txt}", txt);
 
         switch (txt)
@@ -223,34 +285,62 @@ public partial class GameViewModel(
 
     public void OnDisappearing()
     {
+        this.CancelReveal();
         sounds.StopBackgroundMusic();
-        this.StopListening();
+        _ = this.StopListening();
     }
 
     
+    CancellationTokenSource? revealCts;
+    bool stopping;
+    bool roundInProgress;
+
+    void CancelReveal() => Interlocked.Exchange(ref this.revealCts, null)?.Cancel();
+
+
     [RelayCommand(CanExecute = nameof(CanStop))]
     async Task Stop()
     {
+        this.stopping = true;
         sounds.StopBackgroundMusic();
         this.Status = PlayState.WinStop;
         this.WinAmount = this.Amount;
         this.StopVault = this.Vault;
 
-        // Save after reveal so PotentialAmount (this.Amount) reflects full game
-        await this.SaveGameResult();
-        
-        await this.SpeakIterations(
-            500,
-            $"Good Job {this.Name}",
-            $"You won {this.Amount} dollars",
-            "Let's see what you could have won"
-        );
+        var cts = new CancellationTokenSource();
+        this.revealCts = cts;
+        var completed = false;
 
-        // TODO: this keeps going which screws up starting a new game
-        while (await this.TryNextRound())
-            await Task.Delay(500);
+        try
+        {
+            await this.SpeakIterations(
+                500,
+                $"Good Job {this.Name}",
+                $"You won {this.Amount} dollars",
+                "Let's see what you could have won"
+            );
+
+            while (!cts.IsCancellationRequested && await this.TryNextRound())
+                await Task.Delay(500, cts.Token);
+
+            completed = !cts.IsCancellationRequested;
+        }
+        catch (OperationCanceledException)
+        {
+        }
+        finally
+        {
+            Interlocked.CompareExchange(ref this.revealCts, null, cts);
+            this.stopping = false;
+            this.NotifyExecuteChanged();
+        }
+
+        // Saved after the reveal so PotentialAmount (this.Amount) reflects what the full game
+        // would have paid - a reveal cut short by a restart already wiped the game state
+        if (completed)
+            await this.SaveGameResult();
     }
-    bool CanStop() => this.Vault > 0 && this.Status == PlayState.InProgress;
+    bool CanStop() => this.Vault > 0 && this.Status == PlayState.InProgress && !this.roundInProgress;
 
     
     [RelayCommand(CanExecute = nameof(CanCancelGame))]
@@ -303,13 +393,31 @@ public partial class GameViewModel(
     }
 
     
-    async Task NextRound()
+    async Task NextRound(string? greeting)
     {
-        var index = this.randomizer.Next(0, NextVaultStatements.Length);
-        var announce = NextVaultStatements[index];
-        await this.SpeakIterations(1000, announce);
+        // Stop must not run while a vault is being opened (and vice versa) or both would
+        // advance the vault at the same time
+        this.roundInProgress = true;
+        this.NotifyExecuteChanged();
+        var hasNext = false;
+        try
+        {
+            if (greeting != null)
+                await this.SpeakIterations(1000, greeting);
 
-        if (await this.TryNextRound())
+            var index = this.randomizer.Next(0, NextVaultStatements.Length);
+            var announce = NextVaultStatements[index];
+            await this.SpeakIterations(1000, announce);
+            hasNext = await this.TryNextRound();
+        }
+        finally
+        {
+            this.roundInProgress = false;
+            this.NotifyExecuteChanged();
+        }
+
+        // the player can answer over this prompt
+        if (hasNext && this.Status == PlayState.InProgress)
             await tts.SpeakAsync("What's your call?");
     }
 
@@ -327,6 +435,7 @@ public partial class GameViewModel(
                 {
                     this.Status = PlayState.Win;
                     this.WinAmount = 1000000;
+                    sounds.StopBackgroundMusic();
                     await this.SaveGameResult();
                 }
                 sounds.PlayJackpot();
@@ -337,6 +446,7 @@ public partial class GameViewModel(
                 {
                     this.WinAmount = 0;
                     this.Status = PlayState.Lose;
+                    sounds.StopBackgroundMusic();
                     await this.SaveGameResult();
                 }
                 await this.SpeakIterations(500, $"Vault {this.Vault}");
@@ -360,7 +470,7 @@ public partial class GameViewModel(
     }
 
 
-    List<int> amounts;
+    List<int>? amounts;
     int GetNextAmount()
     {
         if (this.amounts == null)
@@ -374,7 +484,7 @@ public partial class GameViewModel(
             this.amounts.AddRange(Enumerable.Repeat(500, 25));
             this.amounts.AddRange(Enumerable.Repeat(1000, 25));
         }
-        var index = new Random().Next(0, this.amounts.Count);
+        var index = this.randomizer.Next(0, this.amounts.Count);
         var amount = this.amounts[index];
         return amount;
     }

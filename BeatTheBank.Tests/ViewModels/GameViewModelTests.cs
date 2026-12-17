@@ -1,4 +1,4 @@
-using BeatTheBank.Services;
+﻿using BeatTheBank.Services;
 using Microsoft.Extensions.Logging;
 using Shiny;
 using Shiny.Audio;
@@ -28,7 +28,6 @@ public class GameViewModelTests
         deviceDisplay = Substitute.For<IDeviceDisplay>();
         sounds = Substitute.For<SoundEffectService>(
             Substitute.For<ILogger<SoundEffectService>>(),
-            Substitute.For<IAudioPlayer>(),
             Substitute.For<IAudioPlayer>()
         );
         mediator = Substitute.For<IMediator>();
